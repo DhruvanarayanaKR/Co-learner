@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Study Buddy</title>
+
+    <style>
+
+        body{
+            margin:0;
+            font-family:"Segoe UI",Arial;
+            background:#0f172a;
+            color:#e5e7eb;
+        }
+
+                .app{
+            width:100%;
+            max-width:1400px;
+            margin:auto;
+            min-height:100vh;
+            display:flex;
+            flex-direction:column;
+        }
+
+
+        .header{
+            background:#1e293b;
+            color:white;
+            padding:18px;
+            font-size:20px;
+            font-weight:600;
+        }
+
+       .chat{
+flex:1;
+padding:30px 60px;
+overflow-y:auto;
+width:100%;
+box-sizing:border-box;
+}
+
+
+
+       .message{
+margin-bottom:20px;
+max-width:800px;
+width:fit-content;
+line-height:1.6;
+font-size:15px;
+}
+
+
+        .user{
+            background:#4f46e5;
+            color:white;
+            padding:12px 16px;
+            border-radius:15px 15px 0 15px;
+            margin-left:auto;
+        }
+
+        .ai{
+            background:#1e293b;
+            padding:14px 18px;
+            border-radius:15px 15px 15px 0;
+            box-shadow:0 3px 12px rgba(0,0,0,0.4);
+        }
+
+        .controls{
+            padding:15px;
+            border-top:1px solid #334155;
+            background:#020617;
+        }
+
+        textarea{
+            width:100%;
+            resize:none;
+            padding:10px;
+            border-radius:8px;
+            border:1px solid #334155;
+            background:#020617;
+            color:white;
+        }
+
+        .buttons{
+            margin-top:10px;
+            display:flex;
+            gap:10px;
+        }
+
+        button{
+            padding:10px 16px;
+            border:none;
+            border-radius:8px;
+            background:#4f46e5;
+            color:white;
+            cursor:pointer;
+        }
+
+        button:hover{
+            background:#4338ca;
+        }
+
+        .feature-buttons{
+            margin-top:8px;
+            display:flex;
+            gap:8px;
+        }
+
+        .feature-buttons button{
+            background:#1e293b;
+            color:#e5e7eb;
+        }
+
+        .feature-buttons button:hover{
+            background:#334155;
+        }
+
+        #quizContainer{
+            margin:20px;
+        }
+
+        .quiz-card{
+            background:#1e293b;
+            padding:20px;
+            border-radius:10px;
+            box-shadow:0 3px 15px rgba(0,0,0,0.4);
+            margin-bottom:20px;
+        }
+
+        .option{
+            display:block;
+            margin:8px 0;
+            padding:10px;
+            border:1px solid #334155;
+            border-radius:8px;
+            cursor:pointer;
+        }
+
+        .option:hover{
+            background:#334155;
+        }
+
+        /* Dashboard */
+
+        .dashboard{
+            background:#020617;
+            padding:20px;
+            border-top:1px solid #334155;
+        }
+
+        .dashboard h3{
+            margin-top:0;
+        }
+
+        .stat{
+            margin:5px 0;
+        }
+
+        .bar{
+            height:10px;
+            background:#4f46e5;
+            border-radius:5px;
+        }
+
+        .topic{
+            margin:10px 0;
+        }
+
+    </style>
+</head>
+
+<body>
+
+<div class="app">
+
+    <div class="header">
+        📚 Study Buddy AI
+    </div>
+
+    <div id="chat" class="chat"></div>
+
+    <div id="quizContainer" style="padding:20px 60px;"></div>
+
+
+    <div class="controls">
+
+        <textarea id="question" rows="3" placeholder="Ask any study question..."></textarea>
+
+        <div class="buttons">
+            <button onclick="ask()">Ask</button>
+        </div>
+
+        <div class="feature-buttons">
+            <button onclick="quiz()">Quiz</button>
+            <button onclick="summarize()">Summarize</button>
+            <button onclick="interview()">Interview Prep</button>
+        </div>
+
+    </div>
+
+    <div class="dashboard">
+
+        <h3>AI Study Dashboard</h3>
+
+        <div class="stat">Questions Asked Today: <span id="questionsToday">0</span></div>
+        <div class="stat">Quizzes Attempted: <span id="quizzesTaken">0</span></div>
+
+        <h4>Topics Studied</h4>
+
+        <div class="topic">
+            Computer Networks
+            <div class="bar" style="width:70%"></div>
+        </div>
+
+        <div class="topic">
+            Operating Systems
+            <div class="bar" style="width:30%"></div>
+        </div>
+
+        <div class="topic">
+            DBMS
+            <div class="bar" style="width:60%"></div>
+        </div>
+
+        <h4>Weak Topics</h4>
+        <div id="weakTopics">None detected yet</div>
+
+    </div>
+
+</div>
+
+<script>
+
+    let questionsCount=0
+    let quizCount=0
+
+    function addMessage(type,text){
+
+    const chat=document.getElementById("chat")
+
+    const div=document.createElement("div")
+    div.classList.add("message")
+
+    if(type==="user"){
+    div.classList.add("user")
+    div.innerText=text
+    }else{
+    div.classList.add("ai")
+    div.innerText=text
+    }
+
+    chat.appendChild(div)
+    chat.scrollTop=chat.scrollHeight
+    }
+
+    function ask(){
+
+    const q=document.getElementById("question").value
+
+    if(!q.trim()) return
+
+    addMessage("user",q)
+
+    questionsCount++
+    document.getElementById("questionsToday").innerText=questionsCount
+
+    fetch("/api/ask",{
+    method:"POST",
+    headers:{"Content-Type":"text/plain"},
+    body:q
+    })
+    .then(r=>r.text())
+    .then(data=>{
+    addMessage("ai",data)
+    })
+
+    document.getElementById("question").value=""
+    }
+
+    function quiz(){
+
+    const topic=prompt("Quiz topic")
+
+    if(!topic) return
+
+    quizCount++
+    document.getElementById("quizzesTaken").innerText=quizCount
+
+    fetch("/api/ask",{
+    method:"POST",
+    headers:{"Content-Type":"text/plain"},
+   body:"Return ONLY valid JSON. Generate 5 MCQ quiz questions on "+topic+" in this format: [{\"question\":\"...\",\"options\":[\"A\",\"B\",\"C\",\"D\"],\"correct_answer\":\"A\"}]"
+})
+    .then(r=>r.text())
+   .then(data=>{
+
+try{
+
+data=data.replace(/```json|```/g,"")
+
+const quiz=JSON.parse(data)
+
+const container=document.getElementById("quizContainer")
+container.innerHTML=""
+
+quiz.forEach((q,i)=>{
+
+const card=document.createElement("div")
+card.className="quiz-card"
+
+const title=document.createElement("h3")
+title.innerText="Q"+(i+1)+": "+q.question
+
+card.appendChild(title)
+
+q.options.forEach(opt=>{
+
+const btn=document.createElement("div")
+btn.className="option"
+btn.innerText=opt
+
+btn.onclick=()=>{
+if(opt===q.correct_answer){
+btn.style.background="#22c55e"
+}else{
+btn.style.background="#ef4444"
+}
+}
+
+card.appendChild(btn)
+
+})
+
+container.appendChild(card)
+
+})
+
+}catch(e){
+addMessage("ai","Quiz generation failed. Try again.")
+}
+
+})
+}
+
+    function summarize(){
+
+    const notes=prompt("Paste notes")
+
+    if(!notes) return
+
+    fetch("/api/ask",{
+    method:"POST",
+    headers:{"Content-Type":"text/plain"},
+    body:"Summarize these notes into key points:\n"+notes
+    })
+    .then(r=>r.text())
+    .then(data=>{
+    addMessage("ai",data)
+    })
+
+    }
+
+    function interview(){
+
+    const topic=prompt("Interview topic")
+
+    if(!topic) return
+
+    fetch("/api/ask",{
+    method:"POST",
+    headers:{"Content-Type":"text/plain"},
+    body:"Give top 10 interview questions with answers on "+topic
+    })
+    .then(r=>r.text())
+    .then(data=>{
+    addMessage("ai",data)
+    })
+
+    }
+
+</script>
+
+</body>
+</html>
