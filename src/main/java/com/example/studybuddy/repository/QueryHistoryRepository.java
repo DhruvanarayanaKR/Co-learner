@@ -1,7 +1,7 @@
 package com.example.studybuddy.repository;
 
 import org.springframework.data.jpa.repository.JpaRepository;
-import com.example.studybuddy.model.QueryHistory;
+import com.example.studybuddy.entity.QueryHistory;
 
 import java.util.List;
 

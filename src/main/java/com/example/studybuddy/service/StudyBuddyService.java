@@ -1,7 +1,7 @@
 package com.example.studybuddy.service;
 
 
-import com.example.studybuddy.model.QueryHistory;
+import com.example.studybuddy.entity.QueryHistory;
 import com.example.studybuddy.repository.QueryHistoryRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;

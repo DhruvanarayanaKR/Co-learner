@@ -1,8 +1,7 @@
-package com.example.studybuddy.controller;
+/*package com.example.studybuddy.controller;
 
-import com.example.studybuddy.model.QueryHistory;
-import com.example.
-        studybuddy.service.StudyBuddyService;
+import com.example.studybuddy.entity.QueryHistory;
+import com.example.studybuddy.service.StudyBuddyService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
@@ -27,3 +26,4 @@ public class StudyBuddyController {
         return service.history();
     }
 }
+*/
