@@ -5,10 +5,11 @@ import com.example.studybuddy.model.QueryHistory;
 import com.example.studybuddy.repository.QueryHistoryRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.HttpEntity;
-import org.springframework.http.HttpHeaders;
+import org.springframework.http.*;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
+import org.json.JSONObject;
+import org.json.JSONArray;
 
 import java.util.*;
 
@@ -18,44 +19,84 @@ public class StudyBuddyService {
 
     private final QueryHistoryRepository repository;
 
-    @Value("${openai.api.key}")
+    @Value("${groq.api.key}")
     private String apiKey;
 
 
 
-    public String askAI(String question) {
+    public String askAI(String question){
+
+        // STEP 1: Build context (your personalization feature)
+        String contextPrompt = buildContext(question);
+
+        // STEP 2: Call LLM (no manual JSON building now)
+        String response = callLLM(contextPrompt);
+
+        // STEP 3: Save conversation (learning feature)
+        QueryHistory history = new QueryHistory();
+        history.setQuestion(question);
+        history.setResponse(response);
+
+        repository.save(history);
+
+        return response;
+    }
+    private String buildContext(String question){
+
+        List<QueryHistory> history = repository.findTop5ByOrderByIdDesc();
+
+        StringBuilder context = new StringBuilder();
+
+        context.append("You are a helpful study assistant.\n");
+
+        for(QueryHistory q : history){
+            context.append("User: ").append(q.getQuestion()).append("\n");
+            context.append("AI: ").append(q.getResponse()).append("\n");
+        }
+
+        context.append("User: ").append(question);
+
+        return context.toString();
+    }
+    private String callLLM(String contextPrompt){
 
         RestTemplate restTemplate = new RestTemplate();
 
         String url = "https://api.groq.com/openai/v1/chat/completions";
 
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_JSON);
+        headers.set("Authorization", "Bearer " + apiKey); // use properties
+
+        // ✅ BUILD BODY USING MAP (IMPORTANT FIX)
         Map<String, Object> body = new HashMap<>();
-        body.put("model", "llama-3.3-70b-versatile");
+        body.put("model", "llama-3.1-8b-instant");
 
         List<Map<String, String>> messages = new ArrayList<>();
-        messages.add(Map.of("role", "user", "content", question));
+
+        Map<String, String> message = new HashMap<>();
+        message.put("role", "user");
+        message.put("content", contextPrompt);
+
+        messages.add(message);
 
         body.put("messages", messages);
 
-        HttpHeaders headers = new HttpHeaders();
-        headers.set("Authorization", "Bearer " + apiKey);
-        headers.set("Content-Type", "application/json");
+        HttpEntity<Map<String, Object>> entity = new HttpEntity<>(body, headers);
 
-        HttpEntity<Map<String, Object>> request =
-                new HttpEntity<>(body, headers);
+        ResponseEntity<String> response = restTemplate.exchange(
+                url,
+                HttpMethod.POST,
+                entity,
+                String.class
+        );
 
-        Map<String, Object> response =
-                restTemplate.postForObject(url, request, Map.class);
+        JSONObject json = new JSONObject(response.getBody());
+        JSONArray choices = json.getJSONArray("choices");
 
-        List choices = (List) response.get("choices");
-        Map choice = (Map) choices.get(0);
-        Map message = (Map) choice.get("message");
-
-        String answer = (String) message.get("content");
-
-        repository.save(new QueryHistory(null, question, answer));
-
-        return answer;
+        return choices.getJSONObject(0)
+                .getJSONObject("message")
+                .getString("content");
     }
 
     public List<QueryHistory> history() {

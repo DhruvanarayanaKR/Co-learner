@@ -279,66 +279,105 @@ font-size:15px;
     function quiz(){
 
     const topic=prompt("Quiz topic")
-
     if(!topic) return
 
     quizCount++
     document.getElementById("quizzesTaken").innerText=quizCount
 
     fetch("/api/ask",{
-    method:"POST",
-    headers:{"Content-Type":"text/plain"},
-   body:"Return ONLY valid JSON. Generate 5 MCQ quiz questions on "+topic+" in this format: [{\"question\":\"...\",\"options\":[\"A\",\"B\",\"C\",\"D\"],\"correct_answer\":\"A\"}]"
-})
+        method:"POST",
+        headers:{"Content-Type":"text/plain"},
+        body:"Return ONLY valid JSON. Generate 5 MCQ quiz questions on "+topic+" in this format: [{\"question\":\"...\",\"options\":[\"A\",\"B\",\"C\",\"D\"],\"correct_answer\":\"A\"}]"
+    })
     .then(r=>r.text())
-   .then(data=>{
+    .then(data=>{
 
-try{
+        try{
 
-data=data.replace(/```json|```/g,"")
+            data=data.replace(/```json|```/g,"")
+            const quiz=JSON.parse(data)
 
-const quiz=JSON.parse(data)
+            const container=document.getElementById("quizContainer")
+            container.innerHTML=""
 
-const container=document.getElementById("quizContainer")
-container.innerHTML=""
+            let score=0
+            let total=quiz.length
 
-quiz.forEach((q,i)=>{
+            quiz.forEach((q,i)=>{
 
-const card=document.createElement("div")
-card.className="quiz-card"
+                const card=document.createElement("div")
+                card.className="quiz-card"
 
-const title=document.createElement("h3")
-title.innerText="Q"+(i+1)+": "+q.question
+                const title=document.createElement("h3")
+                title.innerText="Q"+(i+1)+": "+q.question
+                card.appendChild(title)
 
-card.appendChild(title)
+                let answered=false
 
-q.options.forEach(opt=>{
+                q.options.forEach(opt=>{
 
-const btn=document.createElement("div")
-btn.className="option"
-btn.innerText=opt
+                    const btn=document.createElement("div")
+                    btn.className="option"
+                    btn.innerText=opt
 
-btn.onclick=()=>{
-if(opt===q.correct_answer){
-btn.style.background="#22c55e"
-}else{
-btn.style.background="#ef4444"
-}
-}
+                    btn.onclick=()=>{
 
-card.appendChild(btn)
+                        if(answered) return
+                        answered=true
 
-})
+                        if(opt===q.correct_answer){
+                            btn.style.background="#22c55e"
+                            score++
+                        }else{
+                            btn.style.background="#ef4444"
+                        }
 
-container.appendChild(card)
+                        // highlight correct answer
+                        card.querySelectorAll(".option").forEach(o=>{
+                            if(o.innerText===q.correct_answer){
+                                o.style.border="2px solid #22c55e"
+                            }
+                        })
+                    }
 
-})
+                    card.appendChild(btn)
+                })
 
-}catch(e){
-addMessage("ai","Quiz generation failed. Try again.")
-}
+                container.appendChild(card)
+            })
 
-})
+            // SUBMIT BUTTON
+            const submitBtn=document.createElement("button")
+            submitBtn.innerText="Submit Quiz"
+
+            submitBtn.onclick=()=>{
+
+                const result=document.createElement("h2")
+                result.innerText=`Your Score: ${score} / ${total}`
+                result.style.marginTop="20px"
+
+                container.appendChild(result)
+
+                // CALL BACKEND TO SAVE SCORE
+                fetch("/api/quiz/save",{
+                    method:"POST",
+                    headers:{"Content-Type":"application/json"},
+                    body:JSON.stringify({
+                        topic:topic,
+                        score:score,
+                        total:total
+                    })
+                })
+
+            }
+
+            container.appendChild(submitBtn)
+
+        }catch(e){
+            addMessage("ai","Quiz generation failed. Try again.")
+        }
+
+    })
 }
 
     function summarize(){
