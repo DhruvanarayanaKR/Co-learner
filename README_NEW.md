@@ -1,3 +1,6 @@
+<img width="1905" height="912" alt="Screenshot 2026-08-26 074000" src="https://github.com/user-attachments/assets/74e506b4-4500-475f-88f7-7a8d2b96fbb8" />
+<img width="1871" height="867" alt="Screenshot 2026-08-26 073209" src="https://github.com/user-attachments/assets/a5c69011-f70a-4191-98eb-e27f8c6c9c68" />
+<img width="1857" height="895" alt="Screenshot 2026-08-26 073135" src="https://github.com/user-attachments/assets/e1ea8b65-4407-46fd-8464-3134e59e269c" />
 # 🎓 StudyBuddy AI - Personalized AI Learning Platform
 
 ## Vision
